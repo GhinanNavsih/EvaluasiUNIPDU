@@ -1,0 +1,226 @@
+:root {
+  --text: #6b6375;
+  --text-h: #08060d;
+  --bg: #fff;
+  --border: #e5e4e7;
+  --code-bg: #f4f3ec;
+  --accent: #aa3bff;
+  --accent-bg: rgba(170, 59, 255, 0.1);
+  --accent-border: rgba(170, 59, 255, 0.5);
+  --social-bg: rgba(244, 243, 236, 0.5);
+  --shadow:
+    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 18px/145% var(--sans);
+  letter-spacing: 0.18px;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @media (max-width: 1024px) {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #9ca3af;
+    --text-h: #f3f4f6;
+    --bg: #16171d;
+    --border: #2e303a;
+    --code-bg: #1f2028;
+    --accent: #c084fc;
+    --accent-bg: rgba(192, 132, 252, 0.15);
+    --accent-border: rgba(192, 132, 252, 0.5);
+    --social-bg: rgba(47, 48, 58, 0.5);
+    --shadow:
+      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  }
+
+  #social .button-icon {
+    filter: invert(1) brightness(2);
+  }
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  width: 1126px;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  border-inline: 1px solid var(--border);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+h1,
+h2 {
+  font-family: var(--heading);
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+h1 {
+  font-size: 56px;
+  letter-spacing: -1.68px;
+  margin: 32px 0;
+  @media (max-width: 1024px) {
+    font-size: 36px;
+    margin: 20px 0;
+  }
+}
+h2 {
+  font-size: 24px;
+  line-height: 118%;
+  letter-spacing: -0.24px;
+  margin: 0 0 8px;
+  @media (max-width: 1024px) {
+    font-size: 20px;
+  }
+}
+p {
+  margin: 0;
+}
+
+code,
+.counter {
+  font-family: var(--mono);
+  display: inline-flex;
+  border-radius: 4px;
+  color: var(--text-h);
+}
+
+code {
+  font-size: 15px;
+  line-height: 135%;
+  padding: 4px 8px;
+  background: var(--code-bg);
+}
+
+/* ==========================================
+   Admin Panel Color Customization (Match Login Page)
+   ========================================== */
+.admin-layout-wrapper {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+.admin-sidebar {
+  position: relative !important;
+  background-image: url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80') !important;
+  background-size: cover !important;
+  background-position: center !important;
+  color: #ffffff !important;
+  overflow: hidden;
+  width: 300px !important;
+  min-width: 300px !important;
+  flex-shrink: 0 !important;
+}
+
+.admin-content-area {
+  min-width: 0 !important;
+}
+
+.admin-sidebar-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, rgba(160, 30, 50, 0.94) 0%, rgba(200, 40, 64, 0.90) 100%) !important;
+  z-index: 1;
+}
+
+.admin-sidebar-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+}
+
+.admin-layout-wrapper .border-secondary {
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.admin-layout-wrapper .bg-secondary {
+  background-color: #ffb703 !important; /* warning yellow color for avatar */
+  color: #1f2029 !important;
+}
+
+.admin-layout-wrapper .nav-link {
+  color: rgba(255, 255, 255, 0.85) !important;
+  transition: all 0.3s ease;
+}
+
+.admin-layout-wrapper .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  color: #ffffff !important;
+}
+
+.admin-layout-wrapper .nav-link.active,
+.admin-layout-wrapper .nav-link.bg-primary {
+  background-color: #ffb703 !important; /* yellow warning color for active sidebar menu */
+  color: #1f2029 !important;
+  font-weight: 600;
+}
+
+/* Override Bootstrap Buttons inside Admin */
+.admin-layout-wrapper .btn-primary {
+  background: linear-gradient(135deg, #C82840 0%, #A01E32 100%) !important;
+  border-color: #C82840 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 10px rgba(200, 40, 64, 0.15);
+  transition: all 0.3s ease;
+}
+
+.admin-layout-wrapper .btn-primary:hover {
+  background: linear-gradient(135deg, #A01E32 0%, #801424 100%) !important;
+  border-color: #A01E32 !important;
+  box-shadow: 0 6px 15px rgba(200, 40, 64, 0.25);
+  transform: translateY(-1px);
+}
+
+.admin-layout-wrapper .btn-primary:active {
+  transform: translateY(0);
+}
+
+/* Table header customization to deep red matching */
+.admin-layout-wrapper .table-dark {
+  background-color: #A01E32 !important;
+  border-color: #A01E32 !important;
+  color: #ffffff !important;
+}
+
+.admin-layout-wrapper table th {
+  background-color: #A01E32 !important;
+  color: #ffffff !important;
+}
+
+/* Global utility overlays for admin elements */
+.admin-layout-wrapper .text-primary {
+  color: #C82840 !important;
+}
+
+.admin-layout-wrapper .btn-outline-primary {
+  color: #C82840 !important;
+  border-color: #C82840 !important;
+}
+
+.admin-layout-wrapper .btn-outline-primary:hover {
+  background-color: #C82840 !important;
+  color: #ffffff !important;
+}
