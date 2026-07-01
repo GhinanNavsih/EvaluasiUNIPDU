@@ -1,6 +1,5 @@
 import { Routes, Route } from "react-router-dom";
 
-import Home from "./pages/public/Home";
 import Login from "./pages/auth/Login";
 import LoginAdmin from "./pages/auth/LoginAdmin";
 import Register from "./pages/auth/Register";

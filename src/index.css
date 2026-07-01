@@ -113,15 +113,21 @@ code {
 /* ==========================================
    Admin Panel Color Customization (Match Login Page)
    ========================================== */
+#root:has(.admin-layout-wrapper) {
+  width: 100% !important;
+  max-width: 100% !important;
+  display: block !important;
+  text-align: left !important;
+}
+
 .admin-layout-wrapper {
   font-family: Arial, Helvetica, sans-serif !important;
+  text-align: left !important;
 }
 
 .admin-sidebar {
   position: relative !important;
-  background-image: url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80') !important;
-  background-size: cover !important;
-  background-position: center !important;
+  background-color: #A01E32 !important; /* solid deep red background */
   color: #ffffff !important;
   overflow: hidden;
   width: 300px !important;
@@ -134,13 +140,7 @@ code {
 }
 
 .admin-sidebar-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, rgba(160, 30, 50, 0.94) 0%, rgba(200, 40, 64, 0.90) 100%) !important;
-  z-index: 1;
+  display: none !important;
 }
 
 .admin-sidebar-content {
@@ -223,4 +223,57 @@ code {
 .admin-layout-wrapper .btn-outline-primary:hover {
   background-color: #C82840 !important;
   color: #ffffff !important;
+}
+
+/* Universal button size & padding override for all admin pages */
+.admin-layout-wrapper .btn {
+  padding: 0.2rem 0.4rem !important;
+  font-size: 0.75rem !important;
+  line-height: 1.5 !important;
+  border-radius: 0.25rem !important;
+}
+
+/* Softer, smooth button variants globally for admin pages */
+.admin-layout-wrapper .btn-danger {
+  background-color: #fee2e2 !important;
+  border-color: #fecaca !important;
+  color: #ef4444 !important;
+  background-image: none !important;
+}
+.admin-layout-wrapper .btn-danger:hover {
+  background-color: #fca5a5 !important;
+  color: #b91c1c !important;
+}
+
+.admin-layout-wrapper .btn-success {
+  background-color: #dcfce7 !important;
+  border-color: #bbf7d0 !important;
+  color: #16a34a !important;
+  background-image: none !important;
+}
+.admin-layout-wrapper .btn-success:hover {
+  background-color: #86efac !important;
+  color: #15803d !important;
+}
+
+.admin-layout-wrapper .btn-warning {
+  background-color: #fef3c7 !important;
+  border-color: #fcd34d !important;
+  color: #d97706 !important;
+  background-image: none !important;
+}
+.admin-layout-wrapper .btn-warning:hover {
+  background-color: #fde68a !important;
+  color: #b45309 !important;
+}
+
+.admin-layout-wrapper .btn-info {
+  background-color: #e0f2fe !important;
+  border-color: #bae6fd !important;
+  color: #0284c7 !important;
+  background-image: none !important;
+}
+.admin-layout-wrapper .btn-info:hover {
+  background-color: #7dd3fc !important;
+  color: #0369a1 !important;
 }

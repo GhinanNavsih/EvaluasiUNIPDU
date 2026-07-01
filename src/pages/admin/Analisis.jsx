@@ -4,87 +4,80 @@ import { db } from "../../firebase/config";
 import Swal from "sweetalert2";
 
 export default function Analisis() {
-  const [loading, setLoading] = useState(false);
-  const [students, setStudents] = useState([]);
-  const [prodi, setProdi] = useState([]);
-  const [periods, setPeriods] = useState([]);
-  const [years, setYears] = useState([]);
-  const [fakultas, setFakultas] = useState([]);
-  
-  // Selection filters
-  const [selectedTahun, setSelectedTahun] = useState("");
-  const [selectedProdiId, setSelectedProdiId] = useState("");
+  // Data lists
+  const [penugasanList, setPenugasanList] = useState([]);
+  const [fakultasList, setFakultasList] = useState([]);
+  const [prodiList, setProdiList] = useState([]);
+  const [dosenList, setDosenList] = useState([]);
+  const [jadwalList, setJadwalList] = useState([]);
+  const [penugasanJadwalList, setPenugasanJadwalList] = useState([]);
+  const [kuisionerList, setKuisionerList] = useState([]);
+  const [daftarKuisionerList, setDaftarKuisionerList] = useState([]);
 
-  // Chart interactivity state
-  const [activeHoverIndex, setActiveHoverIndex] = useState(null);
-  const [hoverCoords, setHoverCoords] = useState({ x: 0, y: 0 });
+  // States
+  const [loading, setLoading] = useState(false);
+  const [tahunAktif, setTahunAktif] = useState("");
+  const [pilihanUtama, setPilihanUtama] = useState("");
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  // Detail Modal states
+  const [selectedQuestion, setSelectedQuestion] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+
+  // Button styles: padding: 0.2rem 0.4rem and font-size: 0.75rem
+  const buttonStyle = {
+    padding: "0.2rem 0.4rem",
+    fontSize: "0.75rem",
+    borderRadius: "0.25rem",
+  };
 
   const loadData = async () => {
     try {
       setLoading(true);
+      const [penSnap, fakSnap, prodSnap, dosSnap, jadSnap, pjSnap, kSnap, dkSnap] = await Promise.all([
+        getDocs(collection(db, "penugasan")),
+        getDocs(collection(db, "fakultas")),
+        getDocs(collection(db, "prodi")),
+        getDocs(collection(db, "dosen")),
+        getDocs(collection(db, "jadwal")),
+        getDocs(collection(db, "penugasan_jadwal")),
+        getDocs(collection(db, "kuisioner")),
+        getDocs(collection(db, "daftar_kuisioner")),
+      ]);
 
-      // 1. Fetch PMB periods
-      const periodSnap = await getDocs(collection(db, "pmbperiod"));
-      const periodData = periodSnap.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-      setPeriods(periodData);
+      const penData = penSnap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+      const fakData = fakSnap.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(f => f.na === "N" || f.na === "n" || !f.na);
+      const prodData = prodSnap.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(p => p.na === "N" || p.na === "n" || !p.na);
+      const dosData = dosSnap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+      const jadData = jadSnap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+      const pjData = pjSnap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+      const kData = kSnap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+      const dkData = dkSnap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
 
-      // Extract unique years and sort descending so latest is at the top
-      const uniqueYearsSet = new Set();
-      periodData.forEach((p) => {
-        const yr = Number(p.tahun);
-        if (yr && !isNaN(yr)) {
-          uniqueYearsSet.add(yr);
-        }
-      });
-      const sortedYears = Array.from(uniqueYearsSet).sort((a, b) => b - a);
-      setYears(sortedYears);
+      setPenugasanList(penData);
+      setFakultasList(fakData);
+      setProdiList(prodData);
+      setDosenList(dosData);
+      setJadwalList(jadData);
+      setPenugasanJadwalList(pjData);
+      setKuisionerList(kData);
+      setDaftarKuisionerList(dkData);
 
-      // Set default year as the latest available year
-      if (sortedYears.length > 0) {
-        setSelectedTahun(String(sortedYears[0]));
-      } else {
-        setSelectedTahun(String(new Date().getFullYear()));
+      // Determine active academic year: penugasan where na = 'N' (case-insensitive)
+      const activePen = penData.find(p => String(p.na).toUpperCase() === "N");
+      if (activePen) {
+        const tId = activePen.tahunid !== undefined ? activePen.tahunid : activePen.TahunID;
+        setTahunAktif(tId ? String(tId) : "");
+      } else if (penData.length > 0) {
+        const tId = penData[0].tahunid !== undefined ? penData[0].tahunid : penData[0].TahunID;
+        setTahunAktif(tId ? String(tId) : "");
       }
-
-      // 2. Fetch Prodi (where na !== 'Y')
-      const prodiSnap = await getDocs(collection(db, "prodi"));
-      const prodiData = prodiSnap.docs
-        .map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }))
-        .filter((p) => (p.na || "N") !== "Y");
-      
-      prodiData.sort((a, b) => Number(a.prodiid || 0) - Number(b.prodiid || 0));
-      setProdi(prodiData);
-
-      // 4. Fetch Fakultas (where na !== 'Y')
-      const fakSnap = await getDocs(collection(db, "fakultas"));
-      const fakData = fakSnap.docs
-        .map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }))
-        .filter((f) => (f.na || "N") !== "Y");
-      fakData.sort((a, b) => Number(a.fakultasid || 0) - Number(b.fakultasid || 0));
-      setFakultas(fakData);
-
-      // 3. Fetch PMB students (where kodeid === 'SISFO' and na !== 'Y')
-      const pmbSnap = await getDocs(collection(db, "pmb"));
-      const pmbData = pmbSnap.docs
-        .map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }))
-        .filter((student) => student.kodeid === "SISFO" && (student.na || "N") !== "Y");
-      setStudents(pmbData);
-
     } catch (error) {
-      console.error("Gagal memuat data analisis bulanan:", error);
-      Swal.fire("Error", "Gagal memuat data analisis: " + error.message, "error");
+      console.error(error);
+      Swal.fire("Error", "Gagal memuat data: " + error.message, "error");
     } finally {
       setLoading(false);
     }
@@ -94,487 +87,378 @@ export default function Analisis() {
     loadData();
   }, []);
 
-  // Map periods by pmbperiodid for year lookup
-  const periodsMap = {};
-  periods.forEach((p) => {
-    periodsMap[p.pmbperiodid || p.id] = p;
+  // 1. Find corresponding KuisionerID for active academic year
+  const activeKuisioner = kuisionerList.find(k => {
+    const kTahun = k.tahunid !== undefined ? k.tahunid : k.TahunID;
+    return String(kTahun) === String(tahunAktif);
+  });
+  const activeKuisionerId = activeKuisioner ? (activeKuisioner.kuisionerid !== undefined ? activeKuisioner.kuisionerid : activeKuisioner.id) : null;
+
+  // 2. Filter daftar_kuisioner matching this activeKuisionerId and NA !== 'Y'
+  const activeQuestions = daftarKuisionerList.filter(q => {
+    const qKuisId = q.kuisionerid !== undefined ? q.kuisionerid : q.KuisionerID;
+    const isNa = q.na === "Y" || q.na === "y";
+    return String(qKuisId) === String(activeKuisionerId) && !isNa;
   });
 
-  // Grouped Prodi Helpers
-  const getProdisInFakultas = (fakId) => {
-    return prodi.filter((p) => String(p.fakultasid) === String(fakId));
-  };
+  // 3. Filter evaluations matching active year and status === 'S' and matches selected prodi
+  const matchingEvaluations = penugasanJadwalList.filter(pj => {
+    const pjTahun = pj.tahunid !== undefined ? pj.tahunid : pj.TahunID;
+    const isSubmitted = pj.status === "S" || pj.status === "s";
+    if (String(pjTahun) !== String(tahunAktif) || !isSubmitted) {
+      return false;
+    }
 
-  const classifiedProdiIds = new Set();
-  fakultas.forEach((fak) => {
-    prodi.forEach((p) => {
-      if (String(p.fakultasid) === String(fak.fakultasid || fak.id)) {
-        classifiedProdiIds.add(p.id || p.prodiid);
-      }
+    const pjJadwalId = pj.jadwalevaluasiid !== undefined ? pj.jadwalevaluasiid : pj.JadwalEvaluasiID;
+    const matchedJadwal = jadwalList.find(j => {
+      const curJId = j.jadwalevaluasiid !== undefined ? j.jadwalevaluasiid : j.id;
+      return String(curJId) === String(pjJadwalId);
     });
+
+    if (pilihanUtama) {
+      const jProdiId = matchedJadwal?.prodiid !== undefined ? matchedJadwal.prodiid : matchedJadwal?.ProdiID;
+      return String(jProdiId) === String(pilihanUtama);
+    }
+    return true;
   });
-  const unclassifiedProdis = prodi.filter((p) => !classifiedProdiIds.has(p.id || p.prodiid));
 
-  const months = [
-    "Januari", "Pebruari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "Nopember", "Desember"
-  ];
+  const jmlPenilaian = matchingEvaluations.length;
 
-  // Calculate monthly stats based on selections
-  const dataPoints = months.map((mName, idx) => {
-    const monthStr = String(idx + 1).padStart(2, "0"); // "01", "02", ..., "12"
+  // 4. Calculate score achievements for each question
+  const processedQuestions = activeQuestions.map(q => {
+    const qId = q.daftarkuisionerid !== undefined ? q.daftarkuisionerid : q.id;
+    let totalNilai = 0;
 
-    const filtered = students.filter((s) => {
-      let sYear = null;
-      let sMonth = null;
-
-      if (s.tanggalbuat) {
-        let date = null;
-        if (s.tanggalbuat.seconds) {
-          date = new Date(s.tanggalbuat.seconds * 1000);
-        } else if (s.tanggalbuat.toDate) {
-          date = s.tanggalbuat.toDate();
-        } else {
-          date = new Date(s.tanggalbuat);
+    const evaluationDetails = matchingEvaluations.map(pj => {
+      let parsedScores = {};
+      try {
+        if (pj.nilai) {
+          const sanitizedNilai = typeof pj.nilai === "string" ? pj.nilai.replace(/'/g, '"') : pj.nilai;
+          parsedScores = typeof sanitizedNilai === "string" ? JSON.parse(sanitizedNilai) : sanitizedNilai;
         }
-        if (date && !isNaN(date.getTime())) {
-          sYear = date.getFullYear();
-          sMonth = String(date.getMonth() + 1).padStart(2, "0");
-        }
+      } catch (e) {
+        console.error("Error parsing nilai:", e);
       }
 
-      // Fallback year lookup
-      if (!sYear && s.pmbperiodid) {
-        const prd = periodsMap[s.pmbperiodid];
-        if (prd && prd.tahun) {
-          sYear = Number(prd.tahun);
-        }
-      }
+      const score = Number(parsedScores[qId] || 0);
+      totalNilai += score;
 
-      const matchesYear = sYear === Number(selectedTahun);
-      const matchesMonth = sMonth === monthStr;
-      const matchesProdi = selectedProdiId === "" || String(s.pilihan1) === String(selectedProdiId);
+      // Find details for detail popup
+      const pjJadwalId = pj.jadwalevaluasiid !== undefined ? pj.jadwalevaluasiid : pj.JadwalEvaluasiID;
+      const matchedJadwal = jadwalList.find(j => {
+        const curJId = j.jadwalevaluasiid !== undefined ? j.jadwalevaluasiid : j.id;
+        return String(curJId) === String(pjJadwalId);
+      });
 
-      return matchesYear && matchesMonth && matchesProdi;
+      const matchedDosen = dosenList.find(d => {
+        const dLogin = d.login !== undefined ? d.login : d.Login;
+        return String(dLogin) === String(matchedJadwal?.dosenid || "");
+      });
+
+      return {
+        id: pj.id,
+        dosenName: matchedDosen ? matchedDosen.nama : "Dosen N/A",
+        namaMk: matchedJadwal ? (matchedJadwal.nama || matchedJadwal.Nama || "") : "MK N/A",
+        kelas: matchedJadwal ? (matchedJadwal.namakelas || matchedJadwal.NamaKelas || "") : "-",
+        score: score
+      };
     });
 
-    const pendaftar = filtered.length;
-    const heregistrasi = filtered.filter((s) => Number(s.totalbayar || 0) > 0).length;
-    const rate = pendaftar > 0 ? Math.round((heregistrasi / pendaftar) * 100) : 0;
+    // hitungMhsw = (value / JmlPenilaian) * 10
+    const hitungMhsw = jmlPenilaian > 0 ? (totalNilai / jmlPenilaian) * 10 : 0;
+    const roundedCapaian = Math.round(hitungMhsw);
+
+    let warna = "bg-danger";
+    if (roundedCapaian > 50 && roundedCapaian <= 75) {
+      warna = "bg-warning";
+    } else if (roundedCapaian > 75) {
+      warna = "bg-success";
+    }
 
     return {
-      monthIndex: idx,
-      monthName: mName,
-      pendaftar,
-      heregistrasi,
-      rate
+      ...q,
+      qId,
+      totalNilai,
+      capaian: roundedCapaian,
+      warna,
+      details: evaluationDetails
     };
   });
 
-  // Accumulative totals
-  const totalPendaftar = dataPoints.reduce((sum, d) => sum + d.pendaftar, 0);
-  const totalHereg = dataPoints.reduce((sum, d) => sum + d.heregistrasi, 0);
-  const rasioTotal = totalPendaftar > 0 ? Math.round((totalHereg / totalPendaftar) * 100) : 0;
+  // Sort by average score / capaian ASC (asort in PHP)
+  processedQuestions.sort((a, b) => a.capaian - b.capaian);
 
-  // SVG Chart Dimensions
-  const svgWidth = 1000;
-  const svgHeight = 350;
-  const paddingLeft = 50;
-  const paddingRight = 40;
-  const paddingTop = 30;
-  const paddingBottom = 40;
+  // Pagination calculations
+  const totalItems = processedQuestions.length;
+  const showPagination = totalItems > 6;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = processedQuestions.slice(indexOfFirstItem, indexOfLastItem);
 
-  const chartWidth = svgWidth - paddingLeft - paddingRight;
-  const chartHeight = svgHeight - paddingTop - paddingBottom;
-  const bottomY = paddingTop + chartHeight;
-
-  // Find max value for Y-scaling
-  const maxDataVal = Math.max(...dataPoints.map((d) => Math.max(d.pendaftar, d.heregistrasi, 10)));
-  const maxValue = Math.ceil(maxDataVal * 1.15); // Add 15% buffer
-
-  // Calculate coordinates
-  const points = dataPoints.map((pt, idx) => {
-    const x = paddingLeft + (idx / 11) * chartWidth;
-    const yPendaftar = bottomY - (pt.pendaftar / maxValue) * chartHeight;
-    const yHereg = bottomY - (pt.heregistrasi / maxValue) * chartHeight;
-    return { x, yPendaftar, yHereg };
-  });
-
-  // Cubic bezier path generator
-  const getBezierPath = (pts, key) => {
-    if (pts.length === 0) return "";
-    let path = `M ${pts[0].x} ${pts[0][key]}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i];
-      const p1 = pts[i + 1];
-      const cp1x = p0.x + (p1.x - p0.x) / 3;
-      const cp1y = p0[key];
-      const cp2x = p0.x + 2 * (p1.x - p0.x) / 3;
-      const cp2y = p1[key];
-      path += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p1.x} ${p1[key]}`;
+  const handlePageChange = (page) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
     }
-    return path;
   };
 
-  const pendaftarLine = getBezierPath(points, "yPendaftar");
-  const pendaftarArea = points.length > 0 
-    ? `${pendaftarLine} L ${points[points.length - 1].x} ${bottomY} L ${points[0].x} ${bottomY} Z`
-    : "";
+  const renderPagination = () => {
+    const pageRange = [];
+    const delta = 2;
 
-  const heregLine = getBezierPath(points, "yHereg");
-  const heregArea = points.length > 0
-    ? `${heregLine} L ${points[points.length - 1].x} ${bottomY} L ${points[0].x} ${bottomY} Z`
-    : "";
+    for (let i = 1; i <= totalPages; i++) {
+      if (
+        i === 1 ||
+        i === totalPages ||
+        (i >= currentPage - delta && i <= currentPage + delta)
+      ) {
+        pageRange.push(i);
+      } else if (
+        (i === currentPage - delta - 1 && i > 1) ||
+        (i === currentPage + delta + 1 && i < totalPages)
+      ) {
+        pageRange.push("...");
+      }
+    }
+    return pageRange;
+  };
 
-  // Grid lines
-  const gridCount = 5;
-  const yGrids = Array.from({ length: gridCount }).map((_, idx) => {
-    const y = paddingTop + (idx / (gridCount - 1)) * chartHeight;
-    const val = Math.round(((gridCount - 1 - idx) / (gridCount - 1)) * maxValue);
-    return { y, val };
-  });
-
-  if (loading) {
-    return (
-      <div className="d-flex flex-column justify-content-center align-items-center py-5" style={{ minHeight: "300px" }}>
-        <div className="spinner-border text-danger" role="status" style={{ width: "3rem", height: "3rem" }}>
-          <span className="visually-hidden">Loading...</span>
-        </div>
-        <p className="mt-3 text-muted fw-semibold">Memuat data analisa...</p>
-      </div>
-    );
-  }
+  const openDetailModal = (qItem) => {
+    setSelectedQuestion(qItem);
+    setShowModal(true);
+  };
 
   return (
-    <div className="container-fluid py-2">
-      {/* Title Header */}
-      <div className="row mb-3">
-        <div className="col-12">
-          <h1 className="fs-3 fw-bold text-dark d-flex align-items-center">
-            <i className="fa-solid fa-home text-danger me-2"></i>
-            Analisa Data Mahasiswa Baru <b className="ms-1 text-danger"><i>PMB Unipdu</i></b>
-          </h1>
+    <div className="container-fluid">
+      {/* Header */}
+      <div className="content-header mb-3">
+        <div className="row">
+          <div className="col-12">
+            <h1 className="m-0 fs-3">
+              Analisa Kuisioner Tahun : <b>{tahunAktif || "-"}</b>
+            </h1>
+          </div>
         </div>
       </div>
 
-      {/* Main Container Card */}
-      <div className="card shadow-sm border-0 mb-4">
-        {/* Filters and Header Row */}
-        <div className="card-header bg-white py-3 border-0">
-          <div className="row align-items-center g-3">
-            <div className="col-12 col-md-5 col-lg-6">
-              <h5 className="mb-0 fw-bold text-dark fs-5" style={{ letterSpacing: "-0.2px" }}>
-                Analisa Pendaftaran Mahasiswa Baru (Tahun {selectedTahun || "-"})
+      {loading && (
+        <div className="alert alert-info py-2" role="status">
+          Memproses data... Mohon tunggu.
+        </div>
+      )}
+
+      {/* Main card */}
+      <div className="card shadow-sm border-0">
+        <div className="card-header bg-white py-3">
+          <div className="row align-items-center">
+            <div className="col-lg-6">
+              <h5 className="card-title mb-0 text-dark fw-bold">
+                <i className="fa fa-chart-bar me-2 text-primary"></i>
+                Analisa Representasi Hasil Kuisioner
               </h5>
             </div>
-            {/* Dropdown Filters */}
-            <div className="col-12 col-md-7 col-lg-6 d-flex flex-column flex-sm-row gap-2.5 justify-content-md-end">
-              {/* Program Studi Select */}
-              <div style={{ minWidth: "220px" }}>
-                <select 
-                  name="ProdiID" 
-                  id="ProdiID" 
-                  className="form-select form-select-sm text-sm fw-medium border-secondary-subtle"
-                  value={selectedProdiId}
-                  onChange={(e) => setSelectedProdiId(e.target.value)}
-                >
-                  <option value="">Semua Program Studi</option>
-                  {fakultas.map((fak) => {
-                    const prodis = getProdisInFakultas(fak.fakultasid || fak.id);
-                    if (prodis.length === 0) return null;
-                    return (
-                      <optgroup key={fak.id} label={fak.nama.toUpperCase()}>
-                        {prodis.map((prd) => (
-                          <option key={prd.id} value={prd.prodiid || prd.id}>
-                            {prd.nama}
+            <div className="col-lg-6 mt-2 mt-lg-0">
+              <select
+                name="PilihanUtama"
+                id="PilihanUtama"
+                className="form-select form-select-sm"
+                value={pilihanUtama}
+                onChange={(e) => {
+                  setPilihanUtama(e.target.value);
+                  setCurrentPage(1);
+                }}
+              >
+                <option value="">Semua Prodi Utama</option>
+                {fakultasList.map((fak) => {
+                  const fakId = fak.fakultasid || fak.id;
+                  const childProdis = prodiList.filter(
+                    (p) => String(p.fakultasid) === String(fakId)
+                  );
+                  if (childProdis.length === 0) return null;
+                  return (
+                    <optgroup key={fakId} label={fak.nama}>
+                      {childProdis.map((prod) => {
+                        const prodId = prod.prodiid || prod.id;
+                        return (
+                          <option key={prodId} value={prodId}>
+                            {prod.nama}
                           </option>
-                        ))}
-                      </optgroup>
-                    );
-                  })}
-                  {unclassifiedProdis.length > 0 && (
-                    <optgroup label="LAINNYA / TANPA FAKULTAS">
-                      {unclassifiedProdis.map((prd) => (
-                        <option key={prd.id} value={prd.prodiid || prd.id}>
-                          {prd.nama}
-                        </option>
-                      ))}
+                        );
+                      })}
                     </optgroup>
-                  )}
-                </select>
-              </div>
-
-              {/* Tahun Select */}
-              <div style={{ minWidth: "120px" }}>
-                <select 
-                  name="Tahun" 
-                  id="Tahun" 
-                  className="form-select form-select-sm text-sm fw-medium border-secondary-subtle"
-                  value={selectedTahun}
-                  onChange={(e) => setSelectedTahun(e.target.value)}
-                >
-                  <option value="">Pilih Tahun</option>
-                  {years.map((y) => (
-                    <option key={y} value={y}>
-                      {y}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  );
+                })}
+              </select>
             </div>
           </div>
         </div>
 
-        <div className="card-body" style={{ position: "relative" }}>
-          {/* Chart Wrapper Area */}
-          <div className="card card-info border-0 shadow-none mb-0">
-            <div className="card-header rounded-top-3 text-white py-3 px-4 d-flex justify-content-between align-items-center" style={{ backgroundColor: "#A01E32" }}>
-              <h3 className="card-title mb-0 fs-6 fw-bold">
-                Analisa Pendaftaran/Heregistrasi Mahasiswa Baru (Tahun {selectedTahun})
-              </h3>
+        <div className="card-body">
+          {currentItems.length === 0 ? (
+            <div className="text-center text-muted py-4">
+              Tidak ada data kuisioner untuk ditampilkan
             </div>
-            <div className="card-body border border-top-0 rounded-bottom-3 p-4">
-              {/* Chart Legends */}
-              <div className="d-flex justify-content-center gap-4 mb-3">
-                <div className="d-flex align-items-center gap-2">
-                  <span style={{ display: "inline-block", width: "20px", height: "10px", backgroundColor: "rgba(60, 141, 188, 0.75)", border: "2px solid #3b8bba", borderRadius: "3px" }}></span>
-                  <span className="text-muted fw-semibold" style={{ fontSize: "12px" }}>Heregistrasi</span>
-                </div>
-                <div className="d-flex align-items-center gap-2">
-                  <span style={{ display: "inline-block", width: "20px", height: "10px", backgroundColor: "rgba(210, 214, 222, 0.45)", border: "2px solid #c1c7d1", borderRadius: "3px" }}></span>
-                  <span className="text-muted fw-semibold" style={{ fontSize: "12px" }}>Pendaftaran</span>
-                </div>
-              </div>
-
-              {/* Chart Graphics */}
-              <div className="table-responsive" style={{ overflowY: "hidden" }}>
-                <svg 
-                  viewBox={`0 0 ${svgWidth} ${svgHeight}`} 
-                  width="100%" 
-                  height="100%" 
-                  style={{ minWidth: "800px", overflow: "visible" }}
-                >
-                  <defs>
-                    <linearGradient id="pendaftaranGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#c1c7d1" stopOpacity="0.45" />
-                      <stop offset="100%" stopColor="#c1c7d1" stopOpacity="0.05" />
-                    </linearGradient>
-                    <linearGradient id="heregGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#3b8bba" stopOpacity="0.6" />
-                      <stop offset="100%" stopColor="#3b8bba" stopOpacity="0.05" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Horizontal Grid lines */}
-                  {yGrids.map((grid, idx) => (
-                    <g key={idx}>
-                      <line 
-                        x1={paddingLeft} 
-                        y1={grid.y} 
-                        x2={svgWidth - paddingRight} 
-                        y2={grid.y} 
-                        stroke="#eaeaea" 
-                        strokeWidth={1} 
-                        strokeDasharray="4 4"
-                      />
-                      <text 
-                        x={paddingLeft - 10} 
-                        y={grid.y + 4} 
-                        textAnchor="end" 
-                        fill="#888" 
-                        style={{ fontSize: "11px", fontWeight: "600" }}
-                      >
-                        {grid.val}
-                      </text>
-                    </g>
-                  ))}
-
-                  {/* Draw Areas */}
-                  {pendaftarArea && (
-                    <path d={pendaftarArea} fill="url(#pendaftaranGrad)" />
-                  )}
-                  {heregArea && (
-                    <path d={heregArea} fill="url(#heregGrad)" />
-                  )}
-
-                  {/* Draw Curves */}
-                  {pendaftarLine && (
-                    <path d={pendaftarLine} fill="none" stroke="#c1c7d1" strokeWidth={3} strokeLinecap="round" />
-                  )}
-                  {heregLine && (
-                    <path d={heregLine} fill="none" stroke="#3b8bba" strokeWidth={3} strokeLinecap="round" />
-                  )}
-
-                  {/* Intersect Dots */}
-                  {points.map((pt, idx) => {
-                    const isHovered = activeHoverIndex === idx;
-                    return (
-                      <g key={idx}>
-                        <circle 
-                          cx={pt.x} 
-                          cy={pt.yPendaftar} 
-                          r={isHovered ? 7 : 4} 
-                          fill="#fff" 
-                          stroke="#c1c7d1" 
-                          strokeWidth={isHovered ? 4 : 2} 
-                          transition="all 0.1s"
-                        />
-                        <circle 
-                          cx={pt.x} 
-                          cy={pt.yHereg} 
-                          r={isHovered ? 7 : 4} 
-                          fill="#fff" 
-                          stroke="#3b8bba" 
-                          strokeWidth={isHovered ? 4 : 2} 
-                          transition="all 0.1s"
-                        />
-                      </g>
-                    );
-                  })}
-
-                  {/* Verticals cursor indicator */}
-                  {activeHoverIndex !== null && points[activeHoverIndex] && (
-                    <line
-                      x1={points[activeHoverIndex].x}
-                      y1={paddingTop}
-                      x2={points[activeHoverIndex].x}
-                      y2={bottomY}
-                      stroke="#A01E32"
-                      strokeWidth={1}
-                      strokeDasharray="4 4"
-                    />
-                  )}
-
-                  {/* X-axis Month Label */}
-                  {months.map((mName, idx) => (
-                    <text 
-                      key={idx}
-                      x={points[idx].x} 
-                      y={bottomY + 22} 
-                      textAnchor="middle" 
-                      fill="#555" 
-                      style={{ fontSize: "10.5px", fontWeight: "bold" }}
-                    >
-                      {mName}
-                    </text>
-                  ))}
-
-                  {/* Interactive trigger areas */}
-                  {points.map((pt, idx) => {
-                    const rectWidth = chartWidth / 11;
-                    return (
-                      <rect
-                        key={idx}
-                        x={pt.x - rectWidth / 2}
-                        y={paddingTop}
-                        width={rectWidth}
-                        height={chartHeight}
-                        fill="transparent"
-                        style={{ cursor: "pointer" }}
-                        onMouseEnter={() => {
-                          setActiveHoverIndex(idx);
-                          setHoverCoords({ x: pt.x, y: pt.yHereg });
-                        }}
-                        onMouseLeave={() => {
-                          setActiveHoverIndex(null);
-                        }}
-                      />
-                    );
-                  })}
-                </svg>
-              </div>
-
-              {/* Floating Tooltip details */}
-              {activeHoverIndex !== null && dataPoints[activeHoverIndex] && (
+          ) : (
+            currentItems.map((qVal, index) => {
+              return (
                 <div 
-                  className="position-absolute shadow-sm border p-3 rounded"
-                  style={{
-                    left: `${hoverCoords.x + 20}px`,
-                    top: `${hoverCoords.y - 10}px`,
-                    zIndex: 100,
-                    pointerEvents: "none",
-                    minWidth: "220px",
-                    borderLeft: "4px solid #A01E32",
-                    backdropFilter: "blur(6px)",
-                    backgroundColor: "rgba(255, 255, 255, 0.95)"
-                  }}
+                  key={qVal.qId} 
+                  className="mb-4" 
+                  style={{ cursor: "pointer" }}
+                  onClick={() => openDetailModal(qVal)}
+                  title="Klik untuk detail respons"
                 >
-                  <div className="fw-bold text-dark mb-1.5" style={{ fontSize: "13px" }}>
-                    <i className="fa-solid fa-calendar-days me-1.5 text-danger"></i>
-                    Bulan {dataPoints[activeHoverIndex].monthName} {selectedTahun}
-                  </div>
-                  <div className="d-flex justify-content-between text-muted mb-1" style={{ fontSize: "12px" }}>
-                    <span>Pendaftaran:</span>
-                    <span className="fw-bold text-dark">{dataPoints[activeHoverIndex].pendaftar} Mhs</span>
-                  </div>
-                  <div className="d-flex justify-content-between text-muted mb-1" style={{ fontSize: "12px" }}>
-                    <span>Heregistrasi (FIX):</span>
-                    <span className="fw-bold text-success">{dataPoints[activeHoverIndex].heregistrasi} Mhs</span>
-                  </div>
-                  <div className="d-flex justify-content-between text-muted" style={{ fontSize: "12px" }}>
-                    <span>Konversi:</span>
-                    <span className="fw-bold text-primary">{dataPoints[activeHoverIndex].rate}%</span>
+                  <h6 className="fw-semibold text-dark mb-1">
+                    {qVal.nama} <b className="text-muted">({qVal.sumber || ""})</b>{" "}
+                    <span className="text-primary font-monospace ms-1">
+                      (Capaian {qVal.capaian}% dari {jmlPenilaian} Penilaian)
+                    </span>
+                  </h6>
+                  <div className="progress" style={{ height: "1.25rem" }}>
+                    <div
+                      className={`progress-bar ${qVal.warna} progress-bar-striped progress-bar-animated`}
+                      role="progressbar"
+                      aria-valuenow={qVal.capaian}
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      style={{ width: `${qVal.capaian}%` }}
+                    >
+                      {qVal.capaian}%
+                    </div>
                   </div>
                 </div>
-              )}
+              );
+            })
+          )}
+        </div>
+
+        {/* PAGINATION FOOTER */}
+        {showPagination && totalPages > 1 && (
+          <div className="card-footer bg-white d-flex justify-content-center py-3">
+            <nav aria-label="Page navigation">
+              <ul className="pagination pagination-sm mb-0">
+                {/* First Page */}
+                <li className={`page-item ${currentPage === 1 ? "disabled" : ""}`}>
+                  <button className="page-link" onClick={() => handlePageChange(1)} style={buttonStyle}>
+                    First
+                  </button>
+                </li>
+                {/* Prev Page */}
+                <li className={`page-item ${currentPage === 1 ? "disabled" : ""}`}>
+                  <button className="page-link" onClick={() => handlePageChange(currentPage - 1)} style={buttonStyle}>
+                    Prev
+                  </button>
+                </li>
+                
+                {/* Page Number Items */}
+                {renderPagination().map((page, index) => {
+                  if (page === "...") {
+                    return (
+                      <li key={`ellipsis-${index}`} className="page-item disabled">
+                        <span className="page-link" style={buttonStyle}>...</span>
+                      </li>
+                    );
+                  }
+                  return (
+                    <li key={page} className={`page-item ${currentPage === page ? "active" : ""}`}>
+                      <button className="page-link" onClick={() => handlePageChange(page)} style={buttonStyle}>
+                        {page}
+                      </button>
+                    </li>
+                  );
+                })}
+
+                {/* Next Page */}
+                <li className={`page-item ${currentPage === totalPages ? "disabled" : ""}`}>
+                  <button className="page-link" onClick={() => handlePageChange(currentPage + 1)} style={buttonStyle}>
+                    Next
+                  </button>
+                </li>
+                {/* Last Page */}
+                <li className={`page-item ${currentPage === totalPages ? "disabled" : ""}`}>
+                  <button className="page-link" onClick={() => handlePageChange(totalPages)} style={buttonStyle}>
+                    Last
+                  </button>
+                </li>
+              </ul>
+            </nav>
+          </div>
+        )}
+      </div>
+
+      {/* DETAIL MODAL (POPUP FORM/DETAIL style) */}
+      {showModal && selectedQuestion && (
+        <div className="modal fade show d-block" tabIndex="-1" role="dialog" style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+          <div className="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+            <div className="modal-content border-0 shadow">
+              <div className="modal-header bg-dark text-white">
+                <h5 className="modal-title fs-6">Detail Capaian Respons</h5>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white"
+                  aria-label="Close"
+                  onClick={() => setShowModal(false)}
+                ></button>
+              </div>
+              <div className="modal-body">
+                <div className="mb-3">
+                  <h6 className="fw-bold mb-1 text-primary">{selectedQuestion.nama}</h6>
+                  <p className="text-muted small mb-0">Sumber: {selectedQuestion.sumber || "-"}</p>
+                  <p className="fw-semibold mb-0 mt-2">
+                    Capaian Rata-Rata: <span className="badge bg-secondary">{selectedQuestion.capaian}%</span>
+                  </p>
+                </div>
+                
+                <hr />
+
+                <h6 className="fw-bold fs-6 mb-2">Rincian per Evaluasi Jadwal:</h6>
+                <div className="table-responsive">
+                  <table className="table table-bordered table-striped table-hover align-middle small">
+                    <thead className="table-dark">
+                      <tr>
+                        <th width="40">No</th>
+                        <th>Dosen</th>
+                        <th>Mata Kuliah</th>
+                        <th width="80">Kelas</th>
+                        <th width="80" className="text-center">Skor (1-10)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedQuestion.details.length === 0 ? (
+                        <tr>
+                          <td colSpan="5" className="text-center text-muted">
+                            Belum ada penilaian untuk butir kuisioner ini
+                          </td>
+                        </tr>
+                      ) : (
+                        selectedQuestion.details.map((det, dIdx) => (
+                          <tr key={det.id || dIdx}>
+                            <td>{dIdx + 1}</td>
+                            <td>{det.dosenName}</td>
+                            <td>{det.namaMk}</td>
+                            <td>{det.kelas}</td>
+                            <td className="text-center fw-bold text-success">{det.score}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={buttonStyle}
+                  onClick={() => setShowModal(false)}
+                >
+                  Tutup
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Numeric Table Summary */}
-      <div className="card shadow-sm border-0">
-        <div className="card-header bg-white py-3 border-0">
-          <h4 className="card-title mb-0 fw-bold text-dark d-flex align-items-center fs-5">
-            <i className="fa-solid fa-list-check text-danger me-2"></i>
-            Tabel Analisa Pendaftaran Bulanan (Tahun {selectedTahun})
-          </h4>
-        </div>
-        <div className="card-body p-0">
-          <div className="table-responsive">
-            <table className="table table-hover table-striped mb-0 align-middle">
-              <thead>
-                <tr className="table-dark text-nowrap">
-                  <th className="py-3 px-4 border-0" style={{ backgroundColor: "#A01E32" }}>Bulan</th>
-                  <th className="text-center py-3 border-0" style={{ backgroundColor: "#A01E32" }}>Pendaftaran</th>
-                  <th className="text-center py-3 border-0" style={{ backgroundColor: "#A01E32" }}>Heregistrasi (FIX)</th>
-                  <th className="text-center py-3 border-0" style={{ backgroundColor: "#A01E32" }}>Belum Registrasi</th>
-                  <th className="text-center py-3 px-4 border-0" style={{ backgroundColor: "#A01E32" }}>Rasio Registrasi (%)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dataPoints.map((pt) => (
-                  <tr key={pt.monthIndex}>
-                    <td className="py-3 px-4 fw-semibold text-dark">
-                      {pt.monthName}
-                    </td>
-                    <td className="text-center fw-medium text-dark">{pt.pendaftar}</td>
-                    <td className="text-center text-success fw-bold">{pt.heregistrasi}</td>
-                    <td className="text-center text-danger fw-medium">{pt.pendaftar - pt.heregistrasi}</td>
-                    <td className="text-center py-3 px-4">
-                      <span className="badge bg-primary-subtle text-primary px-3 py-1.5 fw-bold" style={{ fontSize: "12px" }}>
-                        {pt.rate}%
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-                {/* Total row accumulation */}
-                <tr className="table-secondary fw-bold align-middle">
-                  <td className="py-3 px-4 text-uppercase border-0">Total Akumulasi</td>
-                  <td className="text-center border-0 fs-6">{totalPendaftar}</td>
-                  <td className="text-center border-0 text-success fs-5">{totalHereg}</td>
-                  <td className="text-center border-0 text-danger fs-6">{totalPendaftar - totalHereg}</td>
-                  <td className="text-center py-3 px-4 border-0">
-                    <span className="badge bg-primary text-white px-3.5 py-1.5 fw-bold fs-6">
-                      {rasioTotal}%
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

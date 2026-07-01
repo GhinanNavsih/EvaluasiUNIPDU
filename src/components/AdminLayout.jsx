@@ -26,6 +26,13 @@ import Tahunan from "../pages/admin/Tahunan";
 import Analisis from "../pages/admin/Analisis";
 import Sumber from "../pages/admin/Sumber";
 import VerifikasiPembayaran from "../pages/admin/VerifikasiPembayaran";
+import Kuisioner from "../pages/admin/Kuisioner";
+import Dosen from "../pages/admin/Dosen";
+import JadwalKuliah from "../pages/admin/JadwalKuliah";
+import Penugasan from "../pages/admin/Penugasan";
+import Evaluasi from "../pages/admin/Evaluasi";
+import Hasil from "../pages/admin/Hasil";
+import Rekap from "../pages/admin/Rekap";
 
 export default function AdminLayout() {
   const navigate = useNavigate();
@@ -121,12 +128,14 @@ export default function AdminLayout() {
   }, []);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/login-admin");
+    const isPublicModule = mdl === "import-csv" || mdl === "import_csv" || mdl === "csv";
+    if (!user && !isPublicModule) {
+      navigate("/login");
     }
-  }, [user, navigate]);
+  }, [user, navigate, mdl]);
 
-  if (!user) {
+  const isPublicModule = mdl === "import-csv" || mdl === "import_csv" || mdl === "csv";
+  if (!user && !isPublicModule) {
     return null;
   }
 
@@ -191,6 +200,20 @@ export default function AdminLayout() {
       case "verifikasi-pembayaran":
       case "verifikasi_pembayaran":
         return <VerifikasiPembayaran />;
+      case "kuisioner":
+        return <Kuisioner />;
+      case "dosen":
+        return <Dosen />;
+      case "jadwalkuliah":
+        return <JadwalKuliah />;
+      case "penugasan":
+        return <Penugasan />;
+      case "evaluasi":
+        return <Evaluasi />;
+      case "hasil":
+        return <Hasil />;
+      case "rekap":
+        return <Rekap />;
       default:
         return (
           <div className="container-fluid">
@@ -215,16 +238,16 @@ export default function AdminLayout() {
       <aside className="admin-sidebar shadow p-3 d-flex flex-column text-white">
         <div className="text-center pb-3 mb-3 border-bottom border-secondary">
           <Link to="/admin" className="text-decoration-none">
-            <span className="fs-4 fw-bold text-white" style={{ letterSpacing: "0.5px" }}>PMB Admin</span>
+            <span className="fs-4 fw-bold text-white" style={{ letterSpacing: "0.5px" }}>Evaluasi Admin</span>
           </Link>
         </div>
         
         {/* User Panel */}
         <div className="pb-3 mb-3 border-bottom border-secondary d-flex align-items-center">
           <div className="rounded-circle bg-secondary text-white d-flex justify-content-center align-items-center fw-bold" style={{ width: '40px', height: '40px', marginRight: '15px' }}>
-            {user?.nama?.charAt(0)?.toUpperCase() || 'A'}
+            {user?.nama?.charAt(0)?.toUpperCase() || 'G'}
           </div>
-          <span className="text-white fw-medium">{user?.nama || 'Administrator'}</span>
+          <span className="text-white fw-medium">{user?.nama || 'Guest'}</span>
         </div>
 
         {/* Dynamic Sidebar Menu */}
@@ -276,22 +299,28 @@ export default function AdminLayout() {
         <nav className="navbar navbar-expand navbar-white bg-white border-bottom shadow-sm px-4 py-2">
           <ul className="navbar-nav ms-auto">
             <li className="nav-item">
-              <button 
-                className="btn btn-outline-danger btn-sm"
-                onClick={async () => {
-                  localStorage.removeItem("adminUser");
-                  await Swal.fire({
-                    icon: "success",
-                    title: "Logout Berhasil",
-                    text: "Anda Sudah Log Out",
-                    timer: 1500,
-                    showConfirmButton: false,
-                  });
-                  navigate("/login-admin");
-                }}
-              >
-                Logout
-              </button>
+              {user ? (
+                <button 
+                  className="btn btn-outline-danger btn-sm"
+                  onClick={async () => {
+                    localStorage.removeItem("adminUser");
+                    await Swal.fire({
+                      icon: "success",
+                      title: "Logout Berhasil",
+                      text: "Anda Sudah Log Out",
+                      timer: 1500,
+                      showConfirmButton: false,
+                    });
+                    navigate("/login");
+                  }}
+                >
+                  Logout
+                </button>
+              ) : (
+                <Link to="/login" className="btn btn-outline-primary btn-sm">
+                  Login
+                </Link>
+              )}
             </li>
           </ul>
         </nav>
@@ -300,24 +329,27 @@ export default function AdminLayout() {
         <main className="p-4 overflow-auto">
           {(() => {
             // Access control guard
-            const currentSub = subMenus.find(sub => sub.link === location.pathname);
-            if (currentSub) {
-              const cleanLvlId = String(currentSub.levelid || "").replace(/Timestamp\(seconds=\d+,\s*nanoseconds=\d+\)\.?/g, "");
-              const allowedLevels = cleanLvlId.split(".").filter(Boolean);
-              if (!allowedLevels.includes(String(user?.levelid))) {
-                return (
-                  <div className="container-fluid">
-                    <div className="card shadow-sm border-0 text-center p-5">
-                      <div className="card-body">
-                        <div className="display-4 text-danger mb-3">⚠️</div>
-                        <h5 className="card-title text-danger mb-2">Akses Ditolak</h5>
-                        <p className="card-text text-muted">
-                          Anda tidak memiliki wewenang (Hak Akses) untuk membuka halaman ini.
-                        </p>
+            const isPublicModule = mdl === "import-csv" || mdl === "import_csv" || mdl === "csv";
+            if (!isPublicModule) {
+              const currentSub = subMenus.find(sub => sub.link === location.pathname);
+              if (currentSub) {
+                const cleanLvlId = String(currentSub.levelid || "").replace(/Timestamp\(seconds=\d+,\s*nanoseconds=\d+\)\.?/g, "");
+                const allowedLevels = cleanLvlId.split(".").filter(Boolean);
+                if (!allowedLevels.includes(String(user?.levelid))) {
+                  return (
+                    <div className="container-fluid">
+                      <div className="card shadow-sm border-0 text-center p-5">
+                        <div className="card-body">
+                          <div className="display-4 text-danger mb-3">⚠️</div>
+                          <h5 className="card-title text-danger mb-2">Akses Ditolak</h5>
+                          <p className="card-text text-muted">
+                            Anda tidak memiliki wewenang (Hak Akses) untuk membuka halaman ini.
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
+                  );
+                }
               }
             }
             return mdl ? renderModule(mdl) : <DashboardAdmin />;

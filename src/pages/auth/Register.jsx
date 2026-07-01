@@ -770,38 +770,43 @@ export default function Register() {
       <style>{`
         input::placeholder,
         textarea::placeholder {
-          color: #B08898 !important; /* Soft slate color matching theme */
-          opacity: 0.75 !important;
+          color: #94a3b8 !important; /* Slate-400 placeholder */
+          opacity: 0.8 !important;
           font-weight: 400 !important;
         }
         .form-control, .form-select {
-          border: 1px solid rgba(200, 40, 64, 0.15) !important;
-          background-color: #FCF6F7 !important;
+          border: 1px solid #cbd5e1 !important; /* Crisp slate-300 border */
+          background-color: #ffffff !important; /* Solid white background */
           border-radius: 10px !important;
           font-size: 14px !important;
-          color: #1A070B !important;
-          transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s !important;
+          color: #0f172a !important; /* Dark slate text */
+          transition: border-color 0.2s, box-shadow 0.2s !important;
         }
         .form-control:focus, .form-select:focus {
           border-color: #C82840 !important;
-          box-shadow: 0 0 0 3px rgba(200, 40, 64, 0.14) !important;
-          background-color: #ffffff !important;
+          box-shadow: 0 0 0 3px rgba(200, 40, 64, 0.15) !important;
         }
         .input-group-text {
-          border: 1px solid rgba(200, 40, 64, 0.15) !important;
-          background-color: #FEF1F3 !important;
-          color: #C82840 !important;
+          border: 1px solid #cbd5e1 !important;
+          background-color: #f8fafc !important; /* Clean background for icons */
+          color: #475569 !important;
+        }
+        .form-label {
+          color: #334155 !important; /* High contrast dark gray labels */
+          font-weight: 700 !important;
+          letter-spacing: 0.02em !important;
+          font-size: 11.5px !important;
         }
         select.form-select.select-placeholder {
-          color: #B08898 !important;
+          color: #94a3b8 !important;
           opacity: 0.8 !important;
         }
         select.form-select.select-filled {
-          color: #1A070B !important;
+          color: #0f172a !important;
           opacity: 1 !important;
         }
         select.form-select option {
-          color: #1a070b !important;
+          color: #0f172a !important;
           background-color: #ffffff !important;
         }
       `}</style>
@@ -835,8 +840,8 @@ export default function Register() {
 
       {/* Form Area */}
       <div className="container mb-5 position-relative" style={{ maxWidth: "1200px", zIndex: 1 }}>
-        <div className="card border-0 shadow-sm" style={{ borderRadius: "20px", overflow: "hidden", boxShadow: "0 15px 40px rgba(140, 20, 40, 0.05)" }}>
-          <div className="card-header py-3.5 px-4" style={{ background: "linear-gradient(to right, #FEF1F3, #FCDDE2)", borderBottom: "1px solid rgba(200, 40, 64, 0.1)" }}>
+        <div className="card shadow-sm" style={{ borderRadius: "20px", overflow: "hidden", border: "1px solid rgba(200, 40, 64, 0.18)", boxShadow: "0 10px 30px rgba(140, 20, 40, 0.04)" }}>
+          <div className="card-header py-3.5 px-4" style={{ background: "linear-gradient(to right, #FEF1F3, #FCDDE2)", borderBottom: "1px solid rgba(200, 40, 64, 0.15)" }}>
             <h5 className="mb-0 fw-bold d-flex align-items-center" style={{ fontSize: "16.5px", letterSpacing: "0.2px", color: "#8B1A2C" }}>
               <FaKey className="text-danger me-2" /> Pilihan Jalur, Program Studi, & Data Pribadi
             </h5>
@@ -846,7 +851,7 @@ export default function Register() {
             <div className="row g-4">
               
               {/* LEFT COLUMN: Jalur, Prodi & Sumber Info */}
-              <div className="col-12 col-lg-6 pr-lg-4" style={{ borderRight: "1px solid #f1f3f5" }}>
+              <div className="col-12 col-lg-6 pr-lg-4" style={{ borderRight: "1px solid #cbd5e1" }}>
                 <h5 className="fw-bold text-dark mb-4 pb-2 border-bottom d-flex align-items-center" style={{ fontSize: "15px" }}>
                   <span className="rounded-circle d-inline-flex justify-content-center align-items-center me-2 fw-bold" style={{ width: "22px", height: "22px", fontSize: "11px", backgroundColor: "rgba(200, 40, 64, 0.1)", color: "#C82840" }}>1</span>
                   <span style={{ color: "#8B1A2C" }}>Pilihan Pendaftaran (* Wajib diisi)</span>

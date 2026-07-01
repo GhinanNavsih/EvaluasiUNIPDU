@@ -1,25 +1,25 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { loginStudent } from "../../services/authService";
+import { loginUnified } from "../../services/authService";
 import Swal from "sweetalert2";
-import { FaUser, FaLock, FaPhoneAlt, FaEnvelope, FaSignInAlt, FaComments } from "react-icons/fa";
+import { FaUser, FaLock, FaEnvelope, FaSignInAlt, FaComments } from "react-icons/fa";
 import "./Login.css";
 
 export default function Login() {
   const navigate = useNavigate();
 
-  const [pmbid, setPmbid] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
 
-    if (!pmbid.trim() || !password) {
+    if (!username.trim() || !password) {
       Swal.fire({
         icon: "warning",
         title: "Perhatian",
-        text: "PMBID dan Password wajib diisi!",
+        text: "Username dan Password wajib diisi!",
         confirmButtonColor: "#C82840",
       });
       return;
@@ -28,21 +28,29 @@ export default function Login() {
     try {
       setLoading(true);
 
-      const student = await loginStudent(pmbid, password);
+      const res = await loginUnified(username, password);
 
-      localStorage.setItem("studentUser", JSON.stringify(student));
-
-      // SweetAlert2 success alert
-      await Swal.fire({
-        icon: "success",
-        title: "Login Berhasil",
-        text: `Selamat datang, ${student.nama || student.username || "Calon Mahasiswa"}!`,
-        timer: 2000,
-        showConfirmButton: false,
-      });
-
-      // Redirect to student dashboard
-      navigate("/student/dashboard");
+      if (res.role === "admin") {
+        localStorage.setItem("adminUser", JSON.stringify(res.data));
+        await Swal.fire({
+          icon: "success",
+          title: "Login Berhasil",
+          text: `Selamat datang, ${res.data.nama || res.data.username || "Administrator"}!`,
+          timer: 2000,
+          showConfirmButton: false,
+        });
+        navigate("/admin/dashboard");
+      } else if (res.role === "student") {
+        localStorage.setItem("studentUser", JSON.stringify(res.data));
+        await Swal.fire({
+          icon: "success",
+          title: "Login Berhasil",
+          text: `Selamat datang, ${res.data.nama || res.data.username || "Mahasiswa"}!`,
+          timer: 2000,
+          showConfirmButton: false,
+        });
+        navigate("/student/dashboard");
+      }
     } catch (error) {
       Swal.fire({
         icon: "error",
@@ -65,7 +73,7 @@ export default function Login() {
           {/* Header Branding */}
           <div className="login-brand-section">
             <div className="login-brand-logo-container">
-              <a href="http://pmb.unipdu.ac.id/" className="login-brand-uni-name">
+              <a href="https://unipdu.ac.id/" className="login-brand-uni-name">
                 Unipdu Jombang
               </a>
             </div>
@@ -75,10 +83,10 @@ export default function Login() {
           {/* Tagline & Information */}
           <div className="login-info-section">
             <h4 style={{ fontWeight: 700, marginBottom: "1rem", letterSpacing: "-0.5px" }}>
-              Penerimaan Mahasiswa Baru
+              Evaluasi Kinerja Dosen
             </h4>
             <p className="login-tagline">
-              Universitas Pesantren Tinggi Darul 'Ulum (Unipdu) Jombang menyelenggarakan pendidikan tinggi berkualitas yang memadukan keilmuan akademis dengan nilai-nilai luhur pesantren.
+              Aplikasi Evaluasi Kinerja Dosen (EKD) Universitas Pesantren Tinggi Darul 'Ulum (Unipdu) Jombang. Digunakan oleh mahasiswa, dosen, dan pengelola untuk meningkatkan kualitas akademik secara berkelanjutan.
             </p>
             
             <div className="login-contact-list">
@@ -86,29 +94,27 @@ export default function Login() {
                 <span className="login-contact-icon">
                   <FaComments />
                 </span>
-                <span>Hubungi Kami: 0895804182000</span>
+                <span>Hubungi IT Support: 0895804182000</span>
               </div>
               <div className="login-contact-item">
                 <span className="login-contact-icon">
                   <FaEnvelope />
                 </span>
-                <span>pmb@unipdu.ac.id</span>
+                <span>info@unipdu.ac.id</span>
               </div>
             </div>
           </div>
 
           {/* Action Buttons */}
           <div className="login-action-buttons">
-            <Link to="/register" className="btn-premium-register">
-              DAFTAR SEKARANG
-            </Link>
             <a 
-              href="https://wa.me/62895804182000?text=Halo%20Admin%20PMB%20Unipdu,%20saya%20ingin%20bertanya" 
+              href="https://wa.me/62895804182000?text=Halo%20Admin,%20saya%20mengalami%20kendala%20saat%20login%20ke%20aplikasi%20Evaluasi%20Kinerja%20Dosen" 
               target="_blank" 
               rel="noopener noreferrer" 
               className="btn-premium-admin"
+              style={{ width: "100%", textAlign: "center" }}
             >
-              Tanya Admin
+              Hubungi IT Helpdesk
             </a>
           </div>
         </div>
@@ -121,22 +127,22 @@ export default function Login() {
             <div className="login-card-icon-wrapper">
               <FaUser />
             </div>
-            <h3 className="login-card-title">Status Pendaftaran</h3>
-            <p className="login-card-subtitle">Silakan masuk dengan akun pendaftaran Anda</p>
+            <h3 className="login-card-title">Login Aplikasi</h3>
+            <p className="login-card-subtitle">Silakan masuk dengan akun Unipdu Anda</p>
           </div>
 
           <form onSubmit={handleLogin}>
-            {/* Input PMBID */}
+            {/* Input Username */}
             <div className="login-form-group">
-              <label htmlFor="pmbid" className="login-input-label">PMBID</label>
+              <label htmlFor="username" className="login-input-label">USERNAME</label>
               <div className="login-input-wrapper">
                 <input
-                  id="pmbid"
+                  id="username"
                   type="text"
                   className="login-input-field"
-                  placeholder="Masukkan PMBID"
-                  value={pmbid}
-                  onChange={(e) => setPmbid(e.target.value)}
+                  placeholder="Masukkan Username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   disabled={loading}
                   autoFocus
                 />
@@ -154,7 +160,7 @@ export default function Login() {
                   id="password"
                   type="password"
                   className="login-input-field"
-                  placeholder="Masukkan Password Anda"
+                  placeholder="Masukkan Password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={loading}

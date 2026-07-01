@@ -18,7 +18,6 @@ export default function MasterUser() {
     username: "",
     nama: "",
     email: "",
-    telepon: "",
     levelid: "",
     password: "",
   });
@@ -65,7 +64,6 @@ export default function MasterUser() {
       username: "",
       nama: "",
       email: "",
-      telepon: "",
       levelid: "",
       password: "",
     });
@@ -96,20 +94,18 @@ export default function MasterUser() {
       }
 
       await addDoc(collection(db, "users"), {
-        userId: Date.now(),
-        kodeId: "SISFO",
+        userid: Date.now(),
+        kodeid: "SISFO",
         username: usernameInput,
         password: hashPassword(form.password),
         nama: form.nama,
         email: form.email,
-        telepon: form.telepon,
         levelid: Number(form.levelid),
-        aktif: true,
-        publish: "Y",
         na: "N",
-        role: Number(form.levelid) === 0 ? "admin" : "operator",
-        mustChangePassword: true,
-        createdAt: new Date(),
+        tanggalbuat: new Date().toISOString().split("T")[0],
+        loginbuat: currentUser.username || "",
+        loginedit: Number(currentUser.userid || 1),
+        tanggaledit: new Date(),
       });
 
       Swal.fire("Berhasil", "User berhasil ditambahkan", "success");
@@ -129,7 +125,6 @@ export default function MasterUser() {
       username: user.username || "",
       nama: user.nama || "",
       email: user.email || "",
-      telepon: user.telepon || "",
       levelid: user.levelid !== undefined ? String(user.levelid) : "",
       password: "",
     });
@@ -141,12 +136,12 @@ export default function MasterUser() {
       const payload = {
         nama: form.nama,
         email: form.email,
-        telepon: form.telepon,
+        loginedit: Number(currentUser.userid || 1),
+        tanggaledit: new Date(),
       };
 
       if (isSuperAdmin) {
         payload.levelid = Number(form.levelid);
-        payload.role = Number(form.levelid) === 0 ? "admin" : "operator";
       }
 
       if (form.password) {
@@ -244,16 +239,6 @@ export default function MasterUser() {
                         onChange={handleChange}
                       />
                     </div>
-                    <div className="col-md-6 mb-3">
-                      <label className="form-label">Telepon</label>
-                      <input
-                        type="text"
-                        name="telepon"
-                        className="form-control"
-                        value={form.telepon}
-                        onChange={handleChange}
-                      />
-                    </div>
                     {isSuperAdmin && (
                       <div className="col-md-6 mb-3">
                         <label className="form-label">Level User</label>
@@ -329,7 +314,6 @@ export default function MasterUser() {
                     <th>Username</th>
                     <th>Nama</th>
                     <th>Email</th>
-                    <th>Telepon</th>
                     {isSuperAdmin && <th>Level</th>}
                     {isSuperAdmin && <th>Status</th>}
                   </tr>
@@ -337,7 +321,7 @@ export default function MasterUser() {
                 <tbody>
                   {filteredUsers.length === 0 ? (
                     <tr>
-                      <td colSpan={isSuperAdmin ? 7 : 5} className="text-center">
+                      <td colSpan={isSuperAdmin ? 6 : 4} className="text-center">
                         Data tidak ditemukan
                       </td>
                     </tr>
@@ -356,7 +340,6 @@ export default function MasterUser() {
                           {user.nama}
                         </td>
                         <td>{user.email}</td>
-                        <td>{user.telepon}</td>
                         {isSuperAdmin && <td>{getLevelName(user.levelid)}</td>}
                         {isSuperAdmin && (
                           <td>
