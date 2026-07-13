@@ -10,22 +10,9 @@ import MenuManagement from "../pages/admin/MenuManagement";
 import MasterUser from "../pages/admin/MasterUser";
 import ImportCSV from "../pages/admin/ImportCSV";
 import DashboardAdmin from "../pages/admin/DashboardAdmin";
-import Periode from "../pages/admin/Periode";
 import Fakultas from "../pages/admin/Fakultas";
-import Faq from "../pages/admin/Faq";
-import Soal from "../pages/admin/Soal";
-import Kelulusan from "../pages/admin/Kelulusan";
-import Token from "../pages/admin/Token";
-import AfiliasiToken from "../pages/admin/AfiliasiToken";
-import BannerAfiliasi from "../pages/admin/BannerAfiliasi";
-import Mahasiswa from "../pages/admin/Mahasiswa";
-import Ujian from "../pages/admin/Ujian";
-import Maba from "../pages/admin/Maba";
 import Laporan from "../pages/admin/Laporan";
-import Tahunan from "../pages/admin/Tahunan";
 import Analisis from "../pages/admin/Analisis";
-import Sumber from "../pages/admin/Sumber";
-import VerifikasiPembayaran from "../pages/admin/VerifikasiPembayaran";
 import Kuisioner from "../pages/admin/Kuisioner";
 import Dosen from "../pages/admin/Dosen";
 import JadwalKuliah from "../pages/admin/JadwalKuliah";
@@ -154,52 +141,14 @@ export default function AdminLayout() {
       case "import-csv":
       case "csv":
         return <ImportCSV />;
-      case "periode":
-      case "setting-pmb":
-        return <Periode />;
       case "fakultas":
         return <Fakultas />;
-      case "faq":
-      case "faq-management":
-        return <Faq />;
-      case "soal":
-      case "soal-management":
-        return <Soal />;
-      case "ujian":
-      case "ujian-online":
-        return <Ujian />;
-      case "kelulusan":
-      case "kelulusan-info":
-        return <Kelulusan />;
-      case "token":
-      case "token-pendaftaran":
-        return <Token />;
-      case "afiliasi_token":
-      case "afiliasi-token":
-        return <AfiliasiToken />;
-      case "banner_afiliasi":
-      case "banner-afiliasi":
-        return <BannerAfiliasi />;
-      case "maba":
-      case "mahasiswa-baru":
-        return <Maba />;
-      case "mahasiswa":
-        return <Mahasiswa />;
       case "laporan":
       case "laporan-pendaftaran":
         return <Laporan />;
-      case "tahunan":
-      case "analisa-tahunan":
-        return <Tahunan />;
       case "analisis":
       case "analisis-pendaftaran":
         return <Analisis />;
-      case "sumber":
-      case "analisa-sumber":
-        return <Sumber />;
-      case "verifikasi-pembayaran":
-      case "verifikasi_pembayaran":
-        return <VerifikasiPembayaran />;
       case "kuisioner":
         return <Kuisioner />;
       case "dosen":
@@ -241,7 +190,7 @@ export default function AdminLayout() {
             <span className="fs-4 fw-bold text-white" style={{ letterSpacing: "0.5px" }}>Evaluasi Admin</span>
           </Link>
         </div>
-        
+
         {/* User Panel */}
         <div className="pb-3 mb-3 border-bottom border-secondary d-flex align-items-center">
           <div className="rounded-circle bg-secondary text-white d-flex justify-content-center align-items-center fw-bold" style={{ width: '40px', height: '40px', marginRight: '15px' }}>
@@ -267,7 +216,7 @@ export default function AdminLayout() {
                 return allowedLevels.includes(String(user?.levelid));
               });
               if (childMenus.length === 0) return null;
-              
+
               return (
                 <li className="nav-item mb-2" key={main.id}>
                   <div className="text-uppercase fw-bold px-2 py-1 mb-1" style={{ fontSize: '14px', letterSpacing: '0.5px', color: 'rgba(255, 255, 255, 0.7)' }}>
@@ -300,7 +249,7 @@ export default function AdminLayout() {
           <ul className="navbar-nav ms-auto">
             <li className="nav-item">
               {user ? (
-                <button 
+                <button
                   className="btn btn-outline-danger btn-sm"
                   onClick={async () => {
                     localStorage.removeItem("adminUser");

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { doc, onSnapshot, collection, getDocs, getDoc, updateDoc } from "firebase/firestore";
+import { doc, onSnapshot, collection, getDocs, updateDoc } from "firebase/firestore";
 import { db } from "../firebase/config";
 import Swal from "sweetalert2";
 import { 
-  FaUser, FaClock, FaCheckCircle, FaTimesCircle, FaBook, FaSearch, FaBan, FaCalendarAlt,
-  FaMoneyBillWave, FaCopy, FaInfoCircle, FaFileAlt, FaCheck, FaExclamationTriangle, FaGraduationCap,
-  FaArrowRight, FaCreditCard, FaLock, FaUserGraduate
+  FaUser, FaCheckCircle, FaTimesCircle, FaBook, FaBan,
+  FaMoneyBillWave, FaCopy, FaInfoCircle, FaCheck, FaExclamationTriangle, FaGraduationCap,
+  FaArrowRight, FaLock, FaUserGraduate
 } from "react-icons/fa";
 
 export default function StudentLayout() {
@@ -28,23 +28,13 @@ export default function StudentLayout() {
 
   // Loading states
   const [loading, setLoading] = useState(true);
-  const [loadingPayment, setLoadingPayment] = useState(false);
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
 
   // Modal active state: 'pribadi' | 'biaya-belum' | 'biaya-sudah' | 'ijazah-belum' | 'ijazah-sudah' | 'foto-belum' | 'foto-sudah' | null
   const [activeModal, setActiveModal] = useState(null);
 
-  // Load Midtrans Client SDK dynamically
-  useEffect(() => {
-    const script = document.createElement("script");
-    script.src = "https://app.midtrans.com/snap/snap.js";
-    script.setAttribute("data-client-key", "Mid-client-eh9DAanUxQsLYuy4");
-    document.body.appendChild(script);
+  // Midtrans Client SDK loading removed
 
-    return () => {
-      document.body.removeChild(script);
-    };
-  }, []);
 
   const pmbid = user?.pmbid;
 
@@ -136,7 +126,7 @@ export default function StudentLayout() {
 
   if (loading) {
     return (
-      <div className="d-flex flex-column justify-content-center align-items-center bg-light" style={{ minHeight: "100vh", width: "100vw" }}>
+      <div className="d-flex flex-column justify-content-center align-items-center bg-light" style={{ minHeight: "100vh", width: "100%" }}>
         <div className="spinner-border text-danger" role="status" style={{ width: "3.5rem", height: "3.5rem" }}>
           <span className="visually-hidden">Loading...</span>
         </div>
@@ -230,139 +220,8 @@ export default function StudentLayout() {
     });
   };
 
-  // Midtrans payment trigger flow
-  const handlePaymentInit = async () => {
-    setGOS("bayar");
-    await generateOrRetrieveSnapToken();
-  };
+  // Midtrans payment trigger flow functions removed
 
-  const generateOrRetrieveSnapToken = async () => {
-    const waktuSnapToken = studentData?.WaktuSnapToken;
-    const snapToken = studentData?.SnapToken;
-    
-    let isExpired = true;
-    if (waktuSnapToken && snapToken && snapToken !== "NULL") {
-      const snapTime = new Date(waktuSnapToken).getTime();
-      const now = Date.now();
-      const hoursPassed = (now - snapTime) / (1000 * 60 * 60);
-      if (hoursPassed < 23) {
-        isExpired = false;
-      }
-    }
-
-    if (!isExpired && snapToken && snapToken !== "NULL") {
-      return;
-    }
-
-    // Generate new token via CORS proxy
-    setLoadingPayment(true);
-    try {
-      let potongan = 0;
-      if (studentData?.tokenid) {
-        const tokDoc = await getDoc(doc(db, "token", studentData.tokenid.toUpperCase()));
-        if (tokDoc.exists()) {
-          potongan = Number(tokDoc.data().potongan || 0);
-        }
-      }
-      
-      const finalAmount = Math.max(0, Number(studentData?.biayadaftar || 0) - potongan);
-      const randNum = Math.floor(10 + Math.random() * 90);
-      const referenceId = `REG${studentData?.pmbid}${randNum}`;
-      
-      const transactionData = {
-        transaction_details: {
-          order_id: referenceId,
-          gross_amount: finalAmount
-        },
-        item_details: [
-          {
-            id: referenceId,
-            price: finalAmount,
-            quantity: 1,
-            name: "BIAYA PENDAFTARAN"
-          }
-        ],
-        customer_details: {
-          first_name: studentData?.Nama,
-          email: studentData?.Email || "pendaftar@unipdu.ac.id",
-          phone: studentData?.Telepon
-        }
-      };
-
-      const serverKey = import.meta.env.VITE_MIDTRANS_SERVER_KEY;
-      const authHeader = "Basic " + btoa(serverKey + ":");
-      const url = "https://app.midtrans.com/snap/v1/transactions";
-      const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(url)}`;
-      
-      const res = await fetch(proxyUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-          "Authorization": authHeader
-        },
-        body: JSON.stringify(transactionData)
-      });
-
-      if (!res.ok) {
-        throw new Error("Failed to contact Midtrans Snap server");
-      }
-
-      const resultJson = await res.json();
-      const newToken = resultJson.token;
-      
-       // Update Firestore record
-      await updateDoc(doc(db, "pmb", studentData.pmbid), {
-        referenceid: referenceId,
-        ReferenceID: referenceId,
-        snaptoken: newToken,
-        SnapToken: newToken,
-        waktusnaptoken: new Date().toISOString(),
-        WaktuSnapToken: new Date().toISOString()
-      });
-    } catch (err) {
-      console.error(err);
-      Swal.fire("Error", "Gagal memulai transaksi Midtrans: " + err.message, "error");
-    } finally {
-      setLoadingPayment(false);
-    }
-  };
-
-  const openSnapWidget = (token) => {
-    if (!window.snap) {
-      Swal.fire("Error", "Midtrans SDK gagal dimuat. Muat ulang halaman.", "error");
-      return;
-    }
-    
-    window.snap.pay(token, {
-      onSuccess: async (result) => {
-        await updateDoc(doc(db, "pmb", studentData.pmbid), {
-          sudahbayar: "Y",
-          SudahBayar: "Y",
-          payment_type: result.payment_type || "qris",
-          trxid: result.transaction_id || "NULL"
-        });
-        Swal.fire("Sukses", "Pembayaran biaya pendaftaran berhasil diverifikasi!", "success");
-        setGOS("home");
-      },
-      onPending: async (result) => {
-        await updateDoc(doc(db, "pmb", studentData.pmbid), {
-          sudahbayar: "P",
-          SudahBayar: "P",
-          payment_type: result.payment_type || "qris",
-          trxid: result.transaction_id || "NULL"
-        });
-        Swal.fire("Info", "Transaksi tertunda (Pending). Selesaikan pembayaran sesuai petunjuk Midtrans.", "info");
-        setGOS("home");
-      },
-      onError: (result) => {
-        Swal.fire("Error", "Transaksi gagal dilakukan atau dibatalkan.", "error");
-      },
-      onClose: () => {
-        console.log("Snap widget closed");
-      }
-    });
-  };
 
   // Submit online quiz answers
   const handleSubmitQuiz = async (e) => {
@@ -586,22 +445,15 @@ export default function StudentLayout() {
               <div className="d-flex align-items-start gap-3 mb-3">
                 <div className="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: "22px", height: "22px", fontSize: "11px" }}>1</div>
                 <div>
-                  <strong className="d-block text-dark small" style={{ fontSize: "12px" }}>Bayar Langsung Di Kantor</strong>
-                  <span className="small text-muted" style={{ fontSize: "11.5px" }}>Biaya Pendaftaran sebesar <strong>{formatRupiah(studentData?.biayadaftar)}</strong> dapat diserahkan langsung ke Kantor PMB Unipdu.</span>
-                </div>
-              </div>
-              <div className="d-flex align-items-start gap-3 mb-3">
-                <div className="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: "22px", height: "22px", fontSize: "11px" }}>2</div>
-                <div>
-                  <strong className="d-block text-dark small" style={{ fontSize: "12px" }}>Bayar Melalui Midtrans (E-Wallet/Bank Transfer)</strong>
-                  <span className="small text-muted" style={{ fontSize: "11.5px" }}>Klik tombol <b>LENGKAPI BIAYA PENDAFTARAN</b> di halaman utama untuk memproses pembayaran instan Anda secara online.</span>
+                  <strong className="d-block text-dark small" style={{ fontSize: "12px" }}>Bayar Langsung Di Kantor atau Transfer</strong>
+                  <span className="small text-muted" style={{ fontSize: "11.5px" }}>Biaya Pendaftaran sebesar <strong>{formatRupiah(studentData?.biayadaftar)}</strong> dapat diserahkan langsung ke Kantor PMB Unipdu atau ditransfer ke rekening resmi.</span>
                 </div>
               </div>
               <div className="d-flex align-items-start gap-3">
-                <div className="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: "22px", height: "22px", fontSize: "11px" }}>3</div>
+                <div className="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: "22px", height: "22px", fontSize: "11px" }}>2</div>
                 <div>
-                  <strong className="d-block text-dark small" style={{ fontSize: "12px" }}>Verifikasi Admin</strong>
-                  <span className="small text-muted" style={{ fontSize: "11.5px" }}>Setelah pembayaran diterima, admin PMB Unipdu akan langsung memproses status akun Anda menjadi AKTIF.</span>
+                  <strong className="d-block text-dark small" style={{ fontSize: "12px" }}>Konfirmasi & Verifikasi Admin</strong>
+                  <span className="small text-muted" style={{ fontSize: "11.5px" }}>Setelah melakukan pembayaran, serahkan bukti transaksi kepada admin PMB Unipdu agar status akun Anda segera diaktifkan.</span>
                 </div>
               </div>
             </div>
@@ -798,8 +650,8 @@ export default function StudentLayout() {
             Menunggu Validasi Admin
           </button>
         ) : (
-          <button onClick={handlePaymentInit} className="btn btn-danger btn-sm w-100 fw-bold py-2 mt-2 border-0 btn-hover-scale" style={{ borderRadius: "8px", backgroundColor: "#C82840" }}>
-            Lengkapi Biaya (Midtrans) <FaArrowRight className="ms-1" style={{ fontSize: "10px" }} />
+          <button onClick={() => setActiveModal("biaya-belum")} className="btn btn-danger btn-sm w-100 fw-bold py-2 mt-2 border-0 btn-hover-scale" style={{ borderRadius: "8px", backgroundColor: "#C82840" }}>
+            Panduan Pembayaran <FaArrowRight className="ms-1" style={{ fontSize: "10px" }} />
           </button>
         )
       },
@@ -1101,114 +953,14 @@ export default function StudentLayout() {
     );
   };
 
-  // -------------------------------------------------------------
-  // VIEW 3: BAYAR (MIDTRANS BILLING DETAIL)
-  // -------------------------------------------------------------
-  const renderBayarView = () => {
-    const snapToken = studentData?.SnapToken;
-    const amount = Number(studentData?.biayadaftar || 350000);
+  // renderBayarView removed
 
-    return (
-      <div className="content text-dark px-2">
-        <div className="container px-0" style={{ maxWidth: "800px" }}>
-          
-          <section className="mb-3">
-            <h5 className="fw-extrabold text-dark mb-0" style={{ fontSize: "16px" }}>
-              <FaMoneyBillWave className="me-1.5 text-danger" style={{ color: "#C82840" }} /> Rincian Tagihan Pembayaran
-            </h5>
-            <p className="text-muted mb-0" style={{ fontSize: "12px" }}>Hai, {studentData?.Nama}, silakan selesaikan tagihan biaya registrasi Anda.</p>
-          </section>
-
-          <div className="row mt-3">
-            <div className="col-12">
-              <div className="card border-0 shadow-sm mb-4" style={{ borderRadius: "12px", overflow: "hidden" }}>
-                <div className="card-header bg-danger-emphasis py-2.5 px-4 border-0 d-flex justify-content-between align-items-center" style={{ backgroundColor: "#FDF2F4" }}>
-                  <button onClick={() => setGOS("home")} className="btn btn-light btn-sm fw-bold border" style={{ borderRadius: "8px", fontSize: "12px" }}>
-                    <i className="fa fa-home me-1.5"></i> Kembali ke Beranda
-                  </button>
-                  <span className="badge bg-danger px-3 py-2 text-white fw-bold d-inline-flex align-items-center gap-1.5" style={{ borderRadius: "6px", backgroundColor: "#C82840", fontSize: "11.5px" }}>
-                    <FaCalendarAlt /> {formatIndoDate(new Date())}
-                  </span>
-                </div>
-                
-                <div className="card-body p-4 bg-white">
-                  <div className="table-responsive">
-                    <table className="table table-bordered align-middle text-dark mb-0" style={{ fontSize: "13px" }}>
-                      <tbody>
-                        <tr>
-                          <th className="bg-light text-secondary fw-semibold" style={{ width: "220px", padding: "10px 14px" }}>Nama Lengkap Pendaftar</th>
-                          <td className="fw-bold text-dark" style={{ padding: "10px 14px" }}>{studentData?.Nama}</td>
-                        </tr>
-                        <tr>
-                          <th className="bg-light text-secondary fw-semibold" style={{ padding: "10px 14px" }}>Nomor Registrasi (PMBID)</th>
-                          <td className="fw-bold font-monospace text-dark" style={{ padding: "10px 14px" }}>{studentData?.pmbid}</td>
-                        </tr>
-                        <tr>
-                          <th className="bg-light text-secondary fw-semibold" style={{ padding: "10px 14px" }}>Program Studi Pilihan</th>
-                          <td className="fw-semibold text-secondary" style={{ padding: "10px 14px" }}>{getProdiName(studentData?.pilihan1)}</td>
-                        </tr>
-                        <tr>
-                          <th className="bg-light text-secondary fw-semibold" style={{ padding: "10px 14px" }}>Jalur Pendaftaran</th>
-                          <td className="fw-semibold text-secondary" style={{ padding: "10px 14px" }}>{getPeriodName(studentData?.pmbperiodid)}</td>
-                        </tr>
-                        <tr>
-                          <th className="bg-light text-secondary fw-semibold" style={{ padding: "10px 14px" }}>Nomor Telepon/WA</th>
-                          <td className="fw-semibold text-secondary" style={{ padding: "10px 14px" }}>{studentData?.Telepon}</td>
-                        </tr>
-                        <tr>
-                          <th className="bg-light text-secondary fw-semibold" style={{ padding: "10px 14px" }}>Alamat Email</th>
-                          <td className="fw-semibold text-secondary" style={{ padding: "10px 14px" }}>{studentData?.Email}</td>
-                        </tr>
-                        <tr>
-                          <th className="bg-light text-secondary fw-semibold" style={{ padding: "10px 14px" }}>Total Tagihan Pembayaran</th>
-                          <td className="fw-extrabold text-danger fs-6" style={{ padding: "10px 14px", color: "#C82840" }}>{formatRupiah(amount)}</td>
-                        </tr>
-                        <tr>
-                          <th className="bg-light text-secondary fw-semibold" style={{ padding: "10px 14px" }}>Catatan Penting</th>
-                          <td className="text-secondary small" style={{ padding: "10px 14px", fontSize: "12px" }}>
-                            <strong>Silahkan Klik Tombol "BAYAR SEKARANG", dan PASTIKAN dalam memilih metode pembayaran (<i>Jika ada Perubahan metode pembayaran harus menunggu 23 Jam</i>)</strong>
-                          </td>
-                        </tr>
-                        <tr>
-                          <th className="bg-light text-secondary fw-semibold" style={{ padding: "10px 14px" }}>Saran Pembayaran</th>
-                          <td className="text-success small fw-bold" style={{ padding: "10px 14px", fontSize: "12px" }}>
-                            Kami menyarankan untuk menggunakan metode QRIS (Verifikasi Otomatis Instan)
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div className="mt-4 text-center">
-                    <button 
-                      onClick={() => openSnapWidget(snapToken)} 
-                      className="btn btn-success btn-lg px-5 py-3 fw-extrabold shadow-sm border-0 btn-hover-scale"
-                      style={{ borderRadius: "8px", fontSize: "14px" }}
-                      disabled={!snapToken || snapToken === "NULL"}
-                    >
-                      BAYAR SEKARANG
-                    </button>
-                    {!snapToken && (
-                      <p className="text-danger small fw-semibold mt-3 mb-0" style={{ fontSize: "12px" }}>
-                        Memproses token pendaftaran Midtrans... Silakan tunggu sejenak atau refresh halaman.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    );
-  };
 
   // -------------------------------------------------------------
   // MAIN PORTAL WRAPPER
   // -------------------------------------------------------------
   return (
-    <div className="hold-transition layout-top-nav" style={{ backgroundColor: "#f8fafc", minHeight: "100vh", width: "100vw", fontFamily: "'Inter', sans-serif" }}>
+    <div className="hold-transition layout-top-nav" style={{ backgroundColor: "#f8fafc", minHeight: "100vh", width: "100%", fontFamily: "'Inter', sans-serif" }}>
       <div className="wrapper">
         <div className="content-wrapper bg-light pb-5" style={{ minHeight: "100vh" }}>
           
@@ -1218,7 +970,7 @@ export default function StudentLayout() {
           {/* Sub-views routing renderer */}
           {gos === "home" && renderHomeView()}
           {gos === "ujian" && renderUjianView()}
-          {gos === "bayar" && renderBayarView()}
+
 
           {/* Dynamic modal render overlays */}
           {renderActiveModal()}

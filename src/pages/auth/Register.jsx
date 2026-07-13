@@ -637,7 +637,7 @@ export default function Register() {
   // Render Loader
   if (initialLoading) {
     return (
-      <div className="d-flex flex-column justify-content-center align-items-center bg-light" style={{ minHeight: "100vh", width: "100vw" }}>
+      <div className="d-flex flex-column justify-content-center align-items-center bg-light" style={{ minHeight: "100vh", width: "100%" }}>
         <div className="spinner-border text-danger" role="status" style={{ width: "3.5rem", height: "3.5rem" }}>
           <span className="visually-hidden">Loading...</span>
         </div>
